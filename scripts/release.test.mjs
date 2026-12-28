@@ -1,0 +1,121 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync, readdirSync } from 'node:fs';
+import worker from '../dist/server/index.js';
+
+const origin = 'https://edition.test';
+const request = (path, env = {}, options = {}) => worker.fetch(new Request(origin + path, options), env);
+const post = (data, headers = {origin}) => ({
+  method:'POST', headers:{'Content-Type':'application/json', ...headers}, body:JSON.stringify(data),
+});
+
+test('public reading and protected account routes', async () => {
+  const story = await request('/article/visa-bulletin?lang=te');
+  assert.equal(story.status,200);
+  assert.match(await story.text(), /వీసా/);
+  assert.match(story.headers.get('Content-Security-Policy'), /frame-ancestors 'none'/);
+  assert.equal((await request('/article/missing')).status,404);
+  for (const path of ['signup','login']) assert.equal((await request('/api/auth/'+path,{},post({}))).status,404);
+  assert.equal((await request('/api/auth/msg91/verify',{},post({}))).status,403);
+  assert.equal((await request('/api/editorial/review')).status,401);
+  assert.equal((await request('/api/automation/publication-status')).status,403);
+  assert.equal((await request('/sitemap.xml')).status,200);
+});
+
+function storage() {
+  const sql = new DatabaseSync(':memory:');
+  for (const file of readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort()) {
+    sql.exec(readFileSync('drizzle/'+file,'utf8'));
+  }
+  return {
+    prepare(query) {
+      const stmt = sql.prepare(query);
+      return {bind(...args) {
+        return {
+          first(key) { const row=stmt.get(...args); return key ? row?.[key] : row; },
+          all() { return {results:stmt.all(...args)}; },
+          run() { return {meta:stmt.run(...args)}; },
+        };
+      }};
+    },
+    batch(statements) {return statements.map(s=>s.all());},
+  };
+}
+
+test('automation queues privately and only a reviewing editor can release or withdraw', async () => {
+  const env = {DB:storage(), BUCKET:{get:async()=>null}, DESI_EDITOR_SERVICE_PROOF:'t'.repeat(64), DESI_EDITOR_EMAIL:'editor@example.test'};
+  const editor = {origin,'oai-authenticated-user-id':'editor','oai-authenticated-user-email':env.DESI_EDITOR_EMAIL};
+  const credentials = {'X-Desi-Editorial-Key':env.DESI_EDITOR_SERVICE_PROOF};
+  const {day,hour} = await (await request('/api/automation/publication-status',env,{headers:credentials})).json();
+  const pair = ['Briefing', 'వార్తలు'];
+  const story = {cat:0, title:pair, summary:pair, why:pair, body:pair.map(p=>[p,p,p]), sources:[['Source','https://example.test/report']], featured:true};
+  const submit = await request('/api/automation/publish-source-reports',env,post({day,hour,stories:[story]},credentials));
+  const result = await submit.json();
+  assert.equal(submit.status,200,JSON.stringify(result));
+  const id = result.queued[0].id;
+  const read = async () => (await request('/article/'+id,env)).status;
+  const act = async (action,note) => (await request('/api/editorial/automation',env,post({action,id,note},editor))).status;
+  assert.equal(await read(),404);
+  assert.equal(await act('publish','Checked both versions'),401);
+  env.DESI_TRUST_PLATFORM_AUTH='true';
+  assert.equal(await act('publish',''),400);
+  assert.equal(await act('publish','Checked both versions'),200);
+  assert.equal(await read(),200);
+  assert.equal(await act('unpublish'),200);
+  assert.equal(await read(),404);
+});
+
+test('verified phone sign-in retires legacy sessions and requires provider identity', async t => {
+  const DB = storage();
+  const env = {DB, MSG91_AUTHKEY:'test-only'};
+  const phone = '+919000000000';
+  DB.prepare('INSERT INTO auth_users (id,phone,display_name,password_hash,created_at) VALUES (?,?,?,?,?)')
+    .bind('legacy',phone,'Reader','disabled',1).run();
+  DB.prepare('INSERT INTO auth_sessions VALUES (?,?,?,?,?)').bind('old','legacy','csrf',Date.now()+60000,1).run();
+  const csrf = (await (await request('/api/session',env)).json()).csrfToken;
+  const headers = {origin, Cookie:'__Host-desi_csrf='+csrf,'X-CSRF-Token':csrf};
+  const verify = () => request('/api/auth/msg91/verify',env,post({accessToken:'test-verification-token'},headers));
+  let verified = {};
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(url,'https://api.msg91.com/api/v5/widget/verifyAccessToken');
+    assert.equal(options.method,'POST');
+    assert.equal(options.headers.authkey,env.MSG91_AUTHKEY);
+    assert.deepEqual(JSON.parse(options.body),{'access-token':'test-verification-token'});
+    return Response.json({type:'success', ...verified});
+  });
+  const warn = t.mock.method(console,'warn',()=>{});
+  assert.equal((await verify()).status,401);
+  verified = {mobile:phone};
+  const response = await verify();
+  assert.equal(response.status,200);
+  const cookie = response.headers.getSetCookie().find(c=>c.startsWith('__Host-desi_session='));
+  assert.match(cookie,/HttpOnly/);
+  assert.match(cookie,/Secure/);
+  assert.equal(DB.prepare('SELECT id FROM auth_sessions WHERE id=?').bind('old').first(),undefined);
+  const session = await request('/api/session',env,{headers:{Cookie:cookie.split(';')[0]}});
+  assert.equal((await session.json()).signedIn,true);
+  assert.equal(warn.mock.callCount(),1);
+});
+
+test('hosted identity is opt-in and reader and editor access stay separate', async () => {
+  const env = {DESI_TRUST_PLATFORM_AUTH:'true', DESI_EDITOR_EMAIL:'editor@example.test'};
+  const headers = {'oai-authenticated-user-id':'reader', 'oai-authenticated-user-email':'reader@example.test'};
+  const session = await (await request('/api/session',env,{headers})).json();
+  assert.equal(session.platformConfigured,true);
+  assert.equal(session.platformSession,true);
+  assert.equal(session.editor,false);
+  assert.equal((await request('/editorial',env,{headers})).status,403);
+  assert.equal((await request('/admin/analytics',env,{headers})).status,403);
+  assert.equal((await request('/api/editorial/review',env,{headers})).status,403);
+});
+
+test('login permits hCaptcha resources without allowing inline scripts', async () => {
+  const policy = (await request('/login')).headers.get('Content-Security-Policy');
+  for (const name of ['script-src','frame-src','style-src','connect-src']) {
+    const directive = policy.split(';').map(s=>s.trim()).find(s=>s.startsWith(name+' '));
+    assert.ok(directive.split(' ').includes('https://hcaptcha.com'));
+    assert.ok(directive.split(' ').includes('https://*.hcaptcha.com'));
+    if (name === 'script-src') assert.doesNotMatch(directive, /unsafe-inline|unsafe-eval/);
+  }
+});

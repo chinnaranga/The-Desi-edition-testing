@@ -1,0 +1,11 @@
+{
+  "name": "desi-edition-otp-staging",
+  "private": true,
+  "type": "module",
+  "engines": {"node":"24.x"},
+  "scripts": {
+    "build":"node scripts/build.mjs",
+    "start":"node scripts/render.mjs",
+    "test":"node --test scripts/release.test.mjs"
+  }
+}
