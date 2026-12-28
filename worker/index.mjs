@@ -90,7 +90,7 @@ async function renderAccount(request, url, env) {
         <a class="x-pill x-pill-ghost" href="${escapeHtml(backHref)}">${escapeHtml(labels.home)}</a>
       </div>`
     : `<div id="x-login-mount" data-auth-login-form data-return-to="${escapeHtml(returnTo)}">
-        <noscript><p class="x-login-copy">Enable JavaScript to sign in with your +91 mobile number and OTP.</p></noscript>
+        <noscript><p class="x-login-copy">Enable JavaScript to sign in with your mobile number and OTP.</p></noscript>
       </div>`;
 
   const langSuffix = lang === 'te' ? '?lang=te' : '';
@@ -133,7 +133,7 @@ const legalCopy = {
       title: 'Privacy Policy',
       lead: 'How The Desi Edition handles phone verification, sessions, and reading privacy.',
       sections: [
-        ['1. Phone OTP Verification', 'We verify your Indian (+91) mobile number using one-time passwords delivered through MSG91. Google sign-in uses your verified email and account identifier. We store your profile, session records, Bird posts, photos, reactions and reports. Posts are public.'],
+        ['1. Phone OTP Verification', 'We verify your Indian (+91) or US (+1) mobile number using one-time passwords delivered through MSG91. Google sign-in uses your verified email and account identifier. We store your profile, session records, Bird posts, photos, reactions and reports. Posts are public.'],
         ['2. Session & Security Cookies', 'Signed-in sessions use essential HttpOnly and CSRF security cookies so articles and Bird actions stay protected. These cookies are never used for third-party advertising.'],
         ['3. Data Handling & Analytics', 'We use a browser identifier stored locally to count visits, recording page, country and time. Analytics respect Global Privacy Control and Do Not Track signals. We never sell or rent your mobile number.'],
       ],
@@ -160,7 +160,7 @@ const legalCopy = {
       title: 'గోప్యతా విధానం',
       lead: 'ఫోన్ ధృవీకరణ, సెషన్లు మరియు గోప్యతను ది దేశీ ఎడిషన్ ఎలా నిర్వహిస్తుందో వివరాలు.',
       sections: [
-        ['1. ఫోన్ OTP ధృవీకరణ', 'MSG91 ద్వారా పంపే వన్-టైమ్ పాస్‌వర్డ్ సహాయంతో మీ భారతీయ (+91) మొబైల్ నంబర్‌ను ధృవీకరిస్తాము. Google ఖాతా గుర్తింపు, ఈమెయిల్, ప్రొఫైల్, సెషన్, బర్డ్ పోస్టులు, ఫోటోలు, స్పందనలు, నివేదికలు నిల్వ చేస్తాము. పోస్టులు అందరికీ కనిపిస్తాయి.'],
+        ['1. ఫోన్ OTP ధృవీకరణ', 'MSG91 ద్వారా పంపే వన్-టైమ్ పాస్‌వర్డ్ సహాయంతో మీ భారతీయ (+91) లేదా అమెరికా (+1) మొబైల్ నంబర్‌ను ధృవీకరిస్తాము. Google ఖాతా గుర్తింపు, ఈమెయిల్, ప్రొఫైల్, సెషన్, బర్డ్ పోస్టులు, ఫోటోలు, స్పందనలు, నివేదికలు నిల్వ చేస్తాము. పోస్టులు అందరికీ కనిపిస్తాయి.'],
         ['2. సెషన్ మరియు భద్రతా కుకీలు', 'సైన్-ఇన్ చేసిన సెషన్ల కోసం అవసరమైన HttpOnly మరియు CSRF భద్రతా కుకీలను ఉపయోగిస్తాము. వీటిని మూడవ పక్ష ప్రకటనలకు ఉపయోగించము.'],
         ['3. డేటా మరియు గోప్యత', 'బ్రౌజర్ గుర్తింపు, పేజీ, దేశం, సమయం నమోదు చేస్తాము. పాఠకుల గణాంకాలు Do Not Track మరియు Global Privacy Control సంకేతాలను గౌరవిస్తాయి. మీ మొబైల్ నంబర్‌ను ఎప్పుడూ విక్రయించము లేదా పంచము.'],
       ],

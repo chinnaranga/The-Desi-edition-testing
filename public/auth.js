@@ -6,7 +6,7 @@
       signInBody: 'Your daily window into India and the world.',
       verifyPhoneHeading: 'Verify your mobile number',
       verifyOtpHeading: 'Enter verification code',
-      phoneLabel: 'Indian mobile number',
+      phoneLabel: 'Mobile number',
       phoneHint: '10 digits',
       phonePlaceholder: '98765 43210',
       phoneNote: "We'll send a one-time password to your mobile number.",
@@ -29,8 +29,8 @@
       resendExhausted: 'Maximum resend attempts reached for this request. Please change number or try again shortly.',
       changeNumber: 'Change mobile number',
       authSuccessStatus: 'Verified! Redirecting…',
-      otpRequired: 'Enter your 10-digit Indian mobile number to continue.',
-      otpInvalidPhone: 'Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.',
+      otpRequired: 'Enter your 10-digit mobile number to continue.',
+      otpInvalidPhone: 'Enter a valid 10-digit number for the selected country.',
       otpIncomplete: 'Enter the full verification code to continue.',
       captchaRequired: 'Please complete the security check before requesting an OTP.',
       otpSdkFailed: 'Could not load the OTP verification service. Check your connection and try again.',
@@ -51,7 +51,7 @@
       editorial: 'Editorial Desk',
       signOut: 'Sign out',
       signOutHeading: 'Sign out of The Desi Edition?',
-      signOutBody: 'You can always sign back in with your +91 mobile number at any time. Saved stories on this device stay here.',
+      signOutBody: 'You can always sign back in with your mobile number at any time. Saved stories on this device stay here.',
       cancel: 'Cancel',
       close: 'Close',
       accountMenu: 'Account menu',
@@ -64,7 +64,7 @@
       signInBody: 'భారతదేశం మరియు ప్రపంచానికి మీ రోజువారీ కిటికీ.',
       verifyPhoneHeading: 'మీ మొబైల్ నంబర్‌ను ధృవీకరించండి',
       verifyOtpHeading: 'ధృవీకరణ కోడ్‌ను నమోదు చేయండి',
-      phoneLabel: 'భారతీయ మొబైల్ నంబర్',
+      phoneLabel: 'మొబైల్ నంబర్',
       phoneHint: '10 అంకెలు',
       phonePlaceholder: '98765 43210',
       phoneNote: 'మేము మీ మొబైల్ నంబర్‌కు వన్-టైమ్ పాస్‌వర్డ్ పంపుతాము.',
@@ -87,8 +87,8 @@
       resendExhausted: 'ఈ అభ్యర్థనకు గరిష్ట మళ్లీ పంపే ప్రయత్నాలు పూర్తయ్యాయి. దయచేసి కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.',
       changeNumber: 'మొబైల్ నంబర్ మార్చండి',
       authSuccessStatus: 'ధృవీకరించబడింది! దారి మళ్లిస్తున్నాం…',
-      otpRequired: 'కొనసాగడానికి మీ 10 అంకెల భారతీయ మొబైల్ నంబర్‌ను నమోదు చేయండి.',
-      otpInvalidPhone: '6, 7, 8, లేదా 9తో ప్రారంభమయ్యే సరైన 10 అంకెల భారతీయ మొబైల్ నంబర్‌ను నమోదు చేయండి.',
+      otpRequired: 'కొనసాగడానికి మీ 10 అంకెల మొబైల్ నంబర్‌ను నమోదు చేయండి.',
+      otpInvalidPhone: 'ఎంచుకున్న దేశానికి సరైన 10 అంకెల మొబైల్ నంబర్‌ను నమోదు చేయండి.',
       otpIncomplete: 'కొనసాగడానికి పూర్తి ధృవీకరణ కోడ్‌ను నమోదు చేయండి.',
       captchaRequired: 'OTP కోరడానికి ముందు దయచేసి భద్రతా తనిఖీని పూర్తి చేయండి.',
       otpSdkFailed: 'OTP ధృవీకరణ సేవను లోడ్ చేయలేకపోయాం. మీ ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.',
@@ -109,7 +109,7 @@
       editorial: 'ఎడిటోరియల్ డెస్క్',
       signOut: 'సైన్ అవుట్',
       signOutHeading: 'ది దేశీ ఎడిషన్ నుంచి సైన్ అవుట్ చేయాలా?',
-      signOutBody: 'మీరు ఎప్పుడైనా మీ +91 మొబైల్ నంబర్‌తో తిరిగి సైన్ ఇన్ చేయవచ్చు. ఈ పరికరంలో సేవ్ చేసిన కథనాలు అలాగే ఉంటాయి.',
+      signOutBody: 'మీరు ఎప్పుడైనా మీ మొబైల్ నంబర్‌తో తిరిగి సైన్ ఇన్ చేయవచ్చు. ఈ పరికరంలో సేవ్ చేసిన కథనాలు అలాగే ఉంటాయి.',
       cancel: 'రద్దు చేయండి',
       close: 'మూసివేయండి',
       accountMenu: 'ఖాతా మెనూ',
@@ -507,11 +507,9 @@
     const errorBoxA = el('p', { className: 'x-auth-error', role: 'alert', 'aria-live': 'assertive', textContent: cleanMessage(initialError) });
     const captchaHost = el('div', { id: captchaId, className: 'x-msg91-captcha' });
 
-    const countryBadge = el(
-      'span',
-      { className: 'x-country-fixed', 'aria-label': t('countryAria') },
-      el('span', { className: 'x-country-flag', 'aria-hidden': 'true', textContent: '🇮🇳' }),
-      el('span', { className: 'x-country-code', textContent: '+91' }),
+    const countryBadge = el('select', { className: 'x-country-fixed', 'aria-label': getLang() === 'te' ? 'దేశం' : 'Country' },
+      el('option', { value: 'IN', textContent: '🇮🇳 +91' }),
+      el('option', { value: 'US', textContent: '🇺🇸 +1' }),
     );
 
     const phoneInput = el('input', {
@@ -533,8 +531,9 @@
       }
     });
 
+    countryBadge.addEventListener('change', () => { phoneInput.value = ''; setError(errorBoxA, ''); phoneInput.placeholder = countryBadge.value === 'US' ? '202 555 0123' : t('phonePlaceholder'); });
     phoneInput.addEventListener('input', () => {
-      const formatted = formatIndianMobile(phoneInput.value);
+      const formatted = countryBadge.value === 'US' ? phoneInput.value.replace(/\D/g, '') : formatIndianMobile(phoneInput.value);
       if (phoneInput.value !== formatted) phoneInput.value = formatted;
       if (errorBoxA.textContent) setError(errorBoxA, '');
     });
@@ -761,7 +760,12 @@
       setError(errorBoxA, '');
       setStatus(statusBoxA, '');
 
-      const check = validateIndianMobile(phoneInput.value);
+      const usDigits = phoneInput.value.replace(/\D/g, '');
+      const check = countryBadge.value === 'US'
+        ? (/^[2-9]\d{2}[2-9]\d{6}$/.test(usDigits)
+          ? { valid: true, digits: usDigits, identifier: '1' + usDigits, formatted: '+1 ' + usDigits, masked: '+1 ••••••' + usDigits.slice(-4) }
+          : { valid: false, errorKey: usDigits ? 'otpInvalidPhone' : 'otpRequired' })
+        : validateIndianMobile(phoneInput.value);
       if (!check.valid) {
         setError(errorBoxA, t(check.errorKey));
         phoneInput.focus();
@@ -770,6 +774,7 @@
 
       msg91State.busy = true;
       phoneInput.disabled = true;
+      countryBadge.disabled = true;
       setButtonBusy(submitBtnA, btnTextA, t('sendingOtp'), true);
       setStatus(statusBoxA, `${t('sendingOtpStatus')} ${check.formatted}`);
 
@@ -780,6 +785,7 @@
         if (captchaRequired && typeof window.isCaptchaVerified === 'function' && !window.isCaptchaVerified()) {
           msg91State.busy = false;
           phoneInput.disabled = false;
+          countryBadge.disabled = false;
           setButtonBusy(submitBtnA, btnTextA, t('continueOtp'), false);
           setStatus(statusBoxA, '');
           setError(errorBoxA, t('captchaRequired'));
@@ -796,6 +802,7 @@
             async data => {
               msg91State.busy = false;
               phoneInput.disabled = false;
+          countryBadge.disabled = false;
               setButtonBusy(submitBtnA, btnTextA, t('continueOtp'), false);
               setStatus(statusBoxA, '');
 
@@ -827,6 +834,7 @@
             err => {
               msg91State.busy = false;
               phoneInput.disabled = false;
+          countryBadge.disabled = false;
               setButtonBusy(submitBtnA, btnTextA, t('continueOtp'), false);
               setStatus(statusBoxA, '');
               setError(errorBoxA, mapMsg91Error(err));
@@ -837,6 +845,7 @@
       } catch {
         msg91State.busy = false;
         phoneInput.disabled = false;
+          countryBadge.disabled = false;
         setButtonBusy(submitBtnA, btnTextA, t('continueOtp'), false);
         setStatus(statusBoxA, '');
         setError(errorBoxA, t('otpSdkFailed'));
@@ -953,6 +962,7 @@
       setStatus(statusBoxB, '');
       switchStep('phone');
       phoneInput.disabled = false;
+      countryBadge.disabled = false;
       phoneInput.focus();
     });
 

@@ -140,7 +140,14 @@ test('verified phone sign-in retires legacy sessions and requires provider ident
   const reader = {headers:{Cookie:cookie.split(';')[0]}};
   assert.equal((await request('/article/visa-bulletin',env,reader)).status,200);
   assert.equal((await request('/api/articles/visa-bulletin',env,reader)).status,200);
-  assert.equal(warn.mock.callCount(),10);
+  verified = {message:'12025550123'};
+  const us = await verify();
+  assert.equal(us.status,200);
+  assert.ok(DB.prepare('SELECT id FROM auth_users WHERE phone=?').bind('+12025550123').first());
+  DB.prepare('DELETE FROM auth_rate_limits').bind().run();
+  verified = {message:'442071234567'};
+  assert.equal((await verify()).status,401);
+  assert.equal(warn.mock.callCount(),11);
 });
 
 test('hosted identity is opt-in and reader and editor access stay separate', async () => {

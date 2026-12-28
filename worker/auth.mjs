@@ -44,6 +44,7 @@ function normalizeMsg91Phone(value) {
   if (typeof value !== 'string') return null;
   const compact = value.trim().replace(/[\s().-]/g, '');
   if (!compact) return null;
+  if (/^\+?1[2-9]\d{2}[2-9]\d{6}$/.test(compact)) return compact.startsWith('+') ? compact : '+' + compact;
   if (/^\+91[6-9]\d{9}$/.test(compact)) return compact;
   if (/^91[6-9]\d{9}$/.test(compact)) return '+' + compact;
   if (/^0[6-9]\d{9}$/.test(compact)) return '+91' + compact.slice(1);
