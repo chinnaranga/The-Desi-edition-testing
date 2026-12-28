@@ -424,8 +424,20 @@ async function handleMsg91Verify(request, url, env) {
   }
 
   if (!verifyRes.ok || verifyData?.type !== 'success' || verifyData?.hasError === true) {
-    console.warn('MSG91 token verification rejected with HTTP', verifyRes.status);
-    return json({ error: 'Phone verification failed or expired. Please try again.' }, 401);
+    // Only log fixed categories. Provider messages may contain personal data.
+    const message = typeof verifyData?.message === 'string' ? verifyData.message : '';
+    const reason = /\bip\b|whitelist|allowlist/i.test(message) ? 'IP_RESTRICTED'
+      : /auth[ _-]?key|invalid auth value/i.test(message) ? 'AUTH_KEY'
+      : /already (verified|used)/i.test(message) ? 'TOKEN_USED'
+      : /expired|invalid (access[ _-]?)?token/i.test(message) ? 'TOKEN_INVALID'
+      : [401,403].includes(verifyRes.status) ? 'ACCESS_DENIED'
+      : verifyRes.status === 429 ? 'RATE_LIMIT'
+      : !verifyRes.ok || !verifyData ? 'UPSTREAM_ERROR' : 'REJECTED';
+    console.warn('MSG91 verification', reason, verifyRes.status);
+    if (reason === 'TOKEN_USED' || reason === 'TOKEN_INVALID') {
+      return json({error:'This verification session is no longer valid. Request a new OTP.', code:reason},401);
+    }
+    return json({error:'Phone sign-in is temporarily unavailable. Please try later. (' + reason + ')', code:reason},503);
   }
 
   const phone = extractVerifiedMsg91Phone(verifyData);

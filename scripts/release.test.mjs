@@ -100,7 +100,20 @@ test('verified phone sign-in retires legacy sessions and requires provider ident
   });
   const warn = t.mock.method(console,'warn',()=>{});
   assert.equal((await verify()).status,401);
-  verified = {mobile:phone};
+  for (const [message,code,status] of [
+    ['Invalid Authkey','AUTH_KEY',503],
+    ['IP not whitelisted','IP_RESTRICTED',503],
+    ['Access Token Already Verified','TOKEN_USED',401],
+    ['Invalid Access Token','TOKEN_INVALID',401],
+  ]) {
+    verified = {type:'error',message:message+' private-value'};
+    const rejected = await verify();
+    assert.equal(rejected.status,status);
+    assert.equal(rejected.headers.has('set-cookie'),false);
+    assert.equal((await rejected.json()).code,code);
+  }
+  assert.ok(!JSON.stringify(warn.mock.calls.map(c=>c.arguments)).includes('private-value'));
+  verified = {message:phone.slice(1)};
   const response = await verify();
   assert.equal(response.status,200);
   const cookie = response.headers.getSetCookie().find(c=>c.startsWith('__Host-desi_session='));
@@ -112,7 +125,7 @@ test('verified phone sign-in retires legacy sessions and requires provider ident
   const reader = {headers:{Cookie:cookie.split(';')[0]}};
   assert.equal((await request('/article/visa-bulletin',env,reader)).status,200);
   assert.equal((await request('/api/articles/visa-bulletin',env,reader)).status,200);
-  assert.equal(warn.mock.callCount(),1);
+  assert.equal(warn.mock.callCount(),5);
 });
 
 test('hosted identity is opt-in and reader and editor access stay separate', async () => {
