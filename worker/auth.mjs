@@ -429,7 +429,7 @@ async function handleMsg91Verify(request, url, env) {
       .filter(value => typeof value === 'string').join(' ');
     const rawCode = verifyData?.code ?? verifyData?.error?.code;
     const providerCode = /^\d{3}$/.test(String(rawCode)) ? String(rawCode) : 'unknown';
-    const reason = providerCode === '208' || /\bip\b|whitelist|allowlist|ipblocked/i.test(message) ? 'IP_RESTRICTED'
+    const reason = ['208','418'].includes(providerCode) || /\bip\b|whitelist|allowlist|ipblocked/i.test(message) ? 'IP_RESTRICTED'
       : ['201','207'].includes(providerCode) || /auth[ _-]?key|invalid auth value|authentication[ _-]?(failure|failed)/i.test(message) ? 'AUTH_KEY'
       : /already[ _-]?(verified|used)/i.test(message) ? 'TOKEN_USED'
       : /expired|invalid[ _-]?(access[ _-]?)?token/i.test(message) ? 'TOKEN_INVALID'

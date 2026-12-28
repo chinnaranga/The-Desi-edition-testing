@@ -118,6 +118,7 @@ test('verified phone sign-in retires legacy sessions and requires provider ident
     ['201','AuthenticationFailure','AUTH_KEY'],
     [207,'Rejected','AUTH_KEY'],
     ['208','Rejected','IP_RESTRICTED'],
+    [418,'AuthenticationFailure','IP_RESTRICTED'],
     ['private-value','Rejected','REJECTED'],
   ]) {
     verified = {type:'error',code,message};
@@ -139,7 +140,7 @@ test('verified phone sign-in retires legacy sessions and requires provider ident
   const reader = {headers:{Cookie:cookie.split(';')[0]}};
   assert.equal((await request('/article/visa-bulletin',env,reader)).status,200);
   assert.equal((await request('/api/articles/visa-bulletin',env,reader)).status,200);
-  assert.equal(warn.mock.callCount(),9);
+  assert.equal(warn.mock.callCount(),10);
 });
 
 test('hosted identity is opt-in and reader and editor access stay separate', async () => {

@@ -1,7 +1,6 @@
-// Disposable OTP staging service. Never use this database for real accounts.
+// Render service with optional persistent SQLite storage.
 import {createServer} from 'node:http';
-import {readFileSync,readdirSync} from 'node:fs';
-import {DatabaseSync} from 'node:sqlite';
+import {openDatabase} from './database.mjs';
 import {databaseAdapter} from './sqlite.mjs';
 import worker from '../dist/server/index.js';
 
@@ -9,9 +8,8 @@ const {MSG91_AUTHKEY,MSG91_WIDGET_ID,MSG91_TOKEN_AUTH,RENDER_EXTERNAL_HOSTNAME,P
 if (![MSG91_AUTHKEY,MSG91_WIDGET_ID,MSG91_TOKEN_AUTH,RENDER_EXTERNAL_HOSTNAME].every(Boolean))
   throw new Error('Missing Render hostname or MSG91 configuration');
 const origin='https://'+RENDER_EXTERNAL_HOSTNAME;
-const db=new DatabaseSync(':memory:');
-for(const name of readdirSync('drizzle').filter(n=>n.endsWith('.sql')).sort())
-  db.exec(readFileSync('drizzle/'+name,'utf8'));
+const db=openDatabase(process.env.DATABASE_PATH || ':memory:');
+if (!process.env.DATABASE_PATH) console.warn('DATABASE_PATH is unset. Accounts and sessions will be lost on restart.');
 const env={DB:databaseAdapter(db),MSG91_AUTHKEY,MSG91_WIDGET_ID,MSG91_TOKEN_AUTH};
 createServer(async(req,res)=>{
   try {
@@ -19,6 +17,7 @@ createServer(async(req,res)=>{
     if(req.headers.host!==RENDER_EXTERNAL_HOSTNAME || !req.url.startsWith('/')) return res.writeHead(403).end();
     const url=new URL(origin+req.url);
     const post=req.method==='POST' && ['/api/auth/msg91/verify','/api/auth/logout'].includes(url.pathname);
+    if(req.method==='POST' && url.pathname==='/api/analytics/view') return res.writeHead(204).end();
     if(!post && !['GET','HEAD'].includes(req.method)) return res.writeHead(405).end();
     const headers=new Headers();
     for(const key of ['cookie','origin','content-type','x-csrf-token','accept','user-agent'])

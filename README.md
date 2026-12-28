@@ -80,3 +80,9 @@ Build with `node scripts/build.mjs`, then run `node scripts/preview.mjs /path/to
 Create a Render Web Service from a fresh private repository containing the extracted staging archive. Use Node 24, build with `npm run build`, start with `npm start`, and use `/healthz` for health checks. Set MSG91_WIDGET_ID, MSG91_TOKEN_AUTH and a rotated MSG91_AUTHKEY in Render. Render supplies RENDER_EXTERNAL_HOSTNAME and PORT. Use the assigned HTTPS hostname at /login. Check any provider domain restrictions before sending SMS. The widget ID and widget token are browser-visible. The server key must stay private.
 
 Only OTP verification and logout accept POST requests. All testers share one verification rate limit. SQLite is in memory and resets on restart. This staging service has no production feed import, durable accounts, media storage or publishing jobs. Remove it after testing.
+
+### Persistent Render storage
+
+For persistent accounts and sessions, upgrade the Render web service to a paid instance and attach a persistent disk mounted at `/var/data`. Set `DATABASE_PATH=/var/data/desi.sqlite` in the service environment and redeploy. The service applies database migrations once and retains its data across restarts while the disk remains attached. The previous in-memory test accounts cannot be recovered after restart. Configure disk backups and test restoration before public use.
+
+Without DATABASE_PATH the service uses temporary storage. The Render entry point remains an OTP staging service with a shared verification rate limit, no Bird writes, no production feed import, no media storage, and no publishing scheduler. It is not ready for public launch.
