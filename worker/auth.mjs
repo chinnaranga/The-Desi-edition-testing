@@ -1,7 +1,7 @@
 const SESSION_COOKIE = '__Host-desi_session';
 const CSRF_COOKIE = '__Host-desi_csrf';
 const OAUTH_STATE_COOKIE = '__Host-desi_oauth_state';
-const MSG91_VERIFY_URL = 'https://api.msg91.com/api/v5/widget/verifyAccessToken';
+const MSG91_VERIFY_URL = 'https://control.msg91.com/api/v5/widget/verifyAccessToken';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT_MAX = 12;
@@ -410,9 +410,9 @@ async function handleMsg91Verify(request, url, env) {
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        authkey,
       },
       body: JSON.stringify({
+        authkey,
         'access-token': accessToken,
       }),
       signal: AbortSignal.timeout(10000),
@@ -425,15 +425,18 @@ async function handleMsg91Verify(request, url, env) {
 
   if (!verifyRes.ok || verifyData?.type !== 'success' || verifyData?.hasError === true) {
     // Only log fixed categories. Provider messages may contain personal data.
-    const message = typeof verifyData?.message === 'string' ? verifyData.message : '';
-    const reason = /\bip\b|whitelist|allowlist/i.test(message) ? 'IP_RESTRICTED'
-      : /auth[ _-]?key|invalid auth value/i.test(message) ? 'AUTH_KEY'
-      : /already (verified|used)/i.test(message) ? 'TOKEN_USED'
-      : /expired|invalid (access[ _-]?)?token/i.test(message) ? 'TOKEN_INVALID'
+    const message = [verifyData?.message, verifyData?.error?.message, verifyData?.error]
+      .filter(value => typeof value === 'string').join(' ');
+    const rawCode = verifyData?.code ?? verifyData?.error?.code;
+    const providerCode = /^\d{3}$/.test(String(rawCode)) ? String(rawCode) : 'unknown';
+    const reason = providerCode === '208' || /\bip\b|whitelist|allowlist|ipblocked/i.test(message) ? 'IP_RESTRICTED'
+      : ['201','207'].includes(providerCode) || /auth[ _-]?key|invalid auth value|authentication[ _-]?(failure|failed)/i.test(message) ? 'AUTH_KEY'
+      : /already[ _-]?(verified|used)/i.test(message) ? 'TOKEN_USED'
+      : /expired|invalid[ _-]?(access[ _-]?)?token/i.test(message) ? 'TOKEN_INVALID'
       : [401,403].includes(verifyRes.status) ? 'ACCESS_DENIED'
       : verifyRes.status === 429 ? 'RATE_LIMIT'
       : !verifyRes.ok || !verifyData ? 'UPSTREAM_ERROR' : 'REJECTED';
-    console.warn('MSG91 verification', reason, verifyRes.status);
+    console.warn('MSG91 verification', reason, 'HTTP', verifyRes.status, 'provider code', providerCode);
     if (reason === 'TOKEN_USED' || reason === 'TOKEN_INVALID') {
       return json({error:'This verification session is no longer valid. Request a new OTP.', code:reason},401);
     }

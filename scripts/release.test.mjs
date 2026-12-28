@@ -92,10 +92,12 @@ test('verified phone sign-in retires legacy sessions and requires provider ident
   const verify = () => request('/api/auth/msg91/verify',env,post({accessToken:'test-verification-token'},headers));
   let verified = {};
   t.mock.method(globalThis,'fetch',async(url,options)=>{
-    assert.equal(url,'https://api.msg91.com/api/v5/widget/verifyAccessToken');
+    assert.equal(url,'https://control.msg91.com/api/v5/widget/verifyAccessToken');
     assert.equal(options.method,'POST');
-    assert.equal(options.headers.authkey,env.MSG91_AUTHKEY);
-    assert.deepEqual(JSON.parse(options.body),{'access-token':'test-verification-token'});
+    assert.equal(new Headers(options.headers).has('authkey'),false);
+    assert.equal(options.redirect,'manual');
+    assert.equal(options.headers['Content-Type'],'application/json');
+    assert.deepEqual(JSON.parse(options.body),{authkey:env.MSG91_AUTHKEY,'access-token':'test-verification-token'});
     return Response.json({type:'success', ...verified});
   });
   const warn = t.mock.method(console,'warn',()=>{});
@@ -112,6 +114,18 @@ test('verified phone sign-in retires legacy sessions and requires provider ident
     assert.equal(rejected.headers.has('set-cookie'),false);
     assert.equal((await rejected.json()).code,code);
   }
+  for (const [code,message,expected] of [
+    ['201','AuthenticationFailure','AUTH_KEY'],
+    [207,'Rejected','AUTH_KEY'],
+    ['208','Rejected','IP_RESTRICTED'],
+    ['private-value','Rejected','REJECTED'],
+  ]) {
+    verified = {type:'error',code,message};
+    const rejected = await verify();
+    assert.equal(rejected.status,503);
+    assert.equal(rejected.headers.has('set-cookie'),false);
+    assert.equal((await rejected.json()).code,expected);
+  }
   assert.ok(!JSON.stringify(warn.mock.calls.map(c=>c.arguments)).includes('private-value'));
   verified = {message:phone.slice(1)};
   const response = await verify();
@@ -125,7 +139,7 @@ test('verified phone sign-in retires legacy sessions and requires provider ident
   const reader = {headers:{Cookie:cookie.split(';')[0]}};
   assert.equal((await request('/article/visa-bulletin',env,reader)).status,200);
   assert.equal((await request('/api/articles/visa-bulletin',env,reader)).status,200);
-  assert.equal(warn.mock.callCount(),5);
+  assert.equal(warn.mock.callCount(),9);
 });
 
 test('hosted identity is opt-in and reader and editor access stay separate', async () => {
