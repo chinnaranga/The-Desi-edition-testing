@@ -10,8 +10,16 @@ const post = (data, headers = {origin}) => ({
   method:'POST', headers:{'Content-Type':'application/json', ...headers}, body:JSON.stringify(data),
 });
 
-test('public reading and protected account routes', async () => {
-  const story = await request('/article/visa-bulletin?lang=te');
+test('public previews and sign-in for full articles', async () => {
+  const path = '/article/visa-bulletin?lang=te';
+  const redirect = await request(path);
+  assert.equal(redirect.status,302);
+  const login = new URL(redirect.headers.get('location'));
+  assert.equal(login.pathname,'/login');
+  assert.equal(login.searchParams.get('next'),path);
+  assert.equal(login.searchParams.get('lang'),'te');
+  assert.equal((await request('/api/articles/visa-bulletin')).status,401);
+  const story = await request(path,{DESI_TRUST_PLATFORM_AUTH:'true'},{headers:{'oai-authenticated-user-id':'reader','oai-authenticated-user-email':'reader@example.test'}});
   assert.equal(story.status,200);
   assert.match(await story.text(), /వీసా/);
   assert.match(story.headers.get('Content-Security-Policy'), /frame-ancestors 'none'/);
@@ -61,7 +69,13 @@ test('automation queues privately and only a reviewing editor can release or wit
   env.DESI_TRUST_PLATFORM_AUTH='true';
   assert.equal(await act('publish',''),400);
   assert.equal(await act('publish','Checked both versions'),200);
-  assert.equal(await read(),200);
+  assert.equal(await read(),302);
+  assert.equal((await request('/article/'+id,env,{headers:editor})).status,200);
+  assert.equal((await request('/api/published-stories/'+id,env)).status,401);
+  const feed = await (await request('/api/published-stories',env)).json();
+  const preview = feed.stories.find(item=>item.id===id);
+  assert.ok(preview);
+  assert.equal('body' in preview,false);
   assert.equal(await act('unpublish'),200);
   assert.equal(await read(),404);
 });
@@ -95,6 +109,9 @@ test('verified phone sign-in retires legacy sessions and requires provider ident
   assert.equal(DB.prepare('SELECT id FROM auth_sessions WHERE id=?').bind('old').first(),undefined);
   const session = await request('/api/session',env,{headers:{Cookie:cookie.split(';')[0]}});
   assert.equal((await session.json()).signedIn,true);
+  const reader = {headers:{Cookie:cookie.split(';')[0]}};
+  assert.equal((await request('/article/visa-bulletin',env,reader)).status,200);
+  assert.equal((await request('/api/articles/visa-bulletin',env,reader)).status,200);
   assert.equal(warn.mock.callCount(),1);
 });
 
@@ -118,4 +135,18 @@ test('login permits hCaptcha resources without allowing inline scripts', async (
     assert.ok(directive.split(' ').includes('https://*.hcaptcha.com'));
     if (name === 'script-src') assert.doesNotMatch(directive, /unsafe-inline|unsafe-eval/);
   }
+});
+
+test('regional story sign-in retains Telugu and returns to the selected story', async () => {
+  const DB = storage();
+  const id = 'x-'+'a'.repeat(32);
+  const path = '/ap-ts/'+id+'?lang=te';
+  DB.prepare('INSERT INTO scheduled_news(id,category,edition_day,published_at,article) VALUES(?,?,?,?,?)')
+    .bind(id,2,'2026-12-01',1,JSON.stringify({id,cat:2,body:[['English'],['తెలుగు']]})).run();
+  const response = await request(path,{DB});
+  assert.equal(response.status,302);
+  const login = new URL(response.headers.get('location'));
+  assert.equal(login.pathname,'/login');
+  assert.equal(login.searchParams.get('next'),path);
+  assert.equal(login.searchParams.get('lang'),'te');
 });

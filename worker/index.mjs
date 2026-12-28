@@ -4,7 +4,7 @@ const copy = {
   en: {
     eyebrow: 'THE DESI EDITION',
     title: 'Welcome to The Desi Edition',
-    lead: 'Sign in to post on Bird and join discussions. Reading is free for everyone.',
+    lead: 'Sign in to read the full story and join discussions on Bird.',
     subtitle: 'Sign in',
     account: 'Your account',
     accountLead: 'Manage your session and return to The Desi Edition.',
@@ -28,7 +28,7 @@ const copy = {
   te: {
     eyebrow: 'ది దేశీ ఎడిషన్',
     title: 'ది దేశీ ఎడిషన్‌కు స్వాగతం',
-    lead: 'బర్డ్‌లో పోస్టులు రాయడానికి, చర్చల్లో పాల్గొనడానికి సైన్ ఇన్ చేయండి. వార్తలు అందరూ ఉచితంగా చదవవచ్చు.',
+    lead: 'పూర్తి కథనం చదవడానికి, బర్డ్‌లో చర్చల్లో పాల్గొనడానికి సైన్ ఇన్ చేయండి.',
     subtitle: 'సైన్ ఇన్ చేయండి',
     account: 'మీ ఖాతా',
     accountLead: 'మీ సెషన్‌ను నిర్వహించి ది దేశీ ఎడిషన్‌కు తిరిగి వెళ్లండి.',
@@ -232,6 +232,14 @@ function renderHomepageMasthead(body) {
       `<time id="edition-date" datetime="${day}" data-archive-date="${archiveDate}">${label}</time>`);
 }
 
+async function storyLogin(request, url, env) {
+  if ((await resolveAuthSession(request, env)).signedIn) return null;
+  const login = new URL('/login', url);
+  login.searchParams.set('next', url.pathname + url.search);
+  if (url.searchParams.get('lang') === 'te') login.searchParams.set('lang', 'te');
+  return new Response(null, {status:302, headers:{Location:login.href, 'Cache-Control':'private, no-store'}});
+}
+
 export default {
   async fetch(request, env = {}) {
     const response = await routeRequest(request, env);
@@ -265,11 +273,13 @@ async function routeRequest(request, env) {
     }
     const storyId = url.pathname.slice('/api/published-stories/'.length);
     if (url.pathname.startsWith('/api/published-stories/') && articleId.test(storyId) && request.method === 'GET') {
+      if (!(await resolveAuthSession(request, env)).signedIn) return json({error:'Sign in to read the full story.'}, 401);
       return publishedAutomationStory(request, env, storyId);
     }
     if (url.pathname.startsWith('/api/articles/') && request.method === 'GET') {
       const requestedId = url.pathname.slice('/api/articles/'.length).replace(/\/$/, '');
       if (!/^[a-z0-9-]+$/i.test(requestedId)) return automationError('Story unavailable.', 404);
+      if (!(await resolveAuthSession(request, env)).signedIn) return json({error:'Sign in to read the full story.'}, 401);
       return publishedArticleById(request, url, env, requestedId);
     }
     if (url.pathname.startsWith('/api/editorial/')) return handleEditorial(request, url, env);
@@ -338,6 +348,10 @@ async function routeRequest(request, env) {
     }
 
     if (articleMatch && !detail) return new Response('Story unavailable', {status:404});
+    if (detail) {
+      const redirect = await storyLogin(request, url, env);
+      if (redirect) return redirect;
+    }
     const isDemoEdition = url.pathname === '/demo-edition' || url.pathname === '/demo-edition/';
     const isReader = url.pathname === '/' || url.pathname === '/index.html' || isDemoEdition || Boolean(articleMatch);
     const asset = assets[isReader ? '/index.html' : url.pathname];

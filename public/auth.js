@@ -467,7 +467,7 @@
     }));
     if (!session.msg91Configured) {
       if (showTerms && (session.googleConfigured || session.platformConfigured)) root.append(buildLegalNotice());
-      if (!session.googleConfigured && !session.platformConfigured) root.append(el('p', {textContent: telugu ? 'ప్రస్తుతం సైన్ ఇన్ అందుబాటులో లేదు.' : 'Sign-in is temporarily unavailable. You can still read all stories.'}));
+      if (!session.googleConfigured && !session.platformConfigured) root.append(el('p', {textContent: telugu ? 'ప్రస్తుతం సైన్ ఇన్ అందుబాటులో లేదు.' : 'Sign-in is temporarily unavailable. You can still browse headlines and summaries.'}));
       return root;
     }
     if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {

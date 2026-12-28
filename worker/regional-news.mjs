@@ -111,6 +111,10 @@ async function renderRegionalNews(request, url, env, head) {
   const photos = selectRegionalPhotos(stories);
   const indexed = id ? (await findIndexedStories(env.DB, [id])).get(id) : null;
   const story = id ? (indexed && isRegional(indexed) ? indexed : stories.find(item => item.id === id)) : null;
+  if (story) {
+    const redirect = await storyLogin(request, url, env);
+    if (redirect) return redirect;
+  }
   const storyState = story ? (story.cat === 2 ? 'ap' : 'ts') : null;
   const state = storyState ?? (['ap', 'ts'].includes(requestedState) ? requestedState : 'all');
   const missing = Boolean(detailPath && !story);

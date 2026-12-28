@@ -400,7 +400,10 @@ async function publishedAutomationStory(request, env, id) {
 }
 
 async function publishedAutomationStories(request, env, query, previousETag) {
-  const serializeUs = publicUsStory;
+  const serializeUs = article => {
+    const {body, ...preview} = publicUsStory(article);
+    return preview;
+  };
   const includeRegional = query.get('scope') === 'all';
   const rows = env.BUCKET ? await readObject(env.BUCKET, AUTOMATION_ARTICLES) : null;
   const published = (rows ?? []).filter(article => article.status === 'published');

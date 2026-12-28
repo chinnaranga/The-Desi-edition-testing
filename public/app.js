@@ -464,6 +464,13 @@ async function storyRoute(skipScroll = false){
  try {
   const response = await fetch('/api/articles/' + encodeURIComponent(id), { credentials: 'same-origin' });
   if (activeStoryRouteId !== id || requestedArticleId() !== id) return false;
+  if (response.status === 401) {
+   const login = new URL('/login', location.origin);
+   login.searchParams.set('next', '/article/' + encodeURIComponent(id) + langQuery);
+   if (prefs.lang === 'te') login.searchParams.set('lang', 'te');
+   location.replace(login.href);
+   return true;
+  }
   if (!response.ok) throw new Error('Story unavailable');
   if (response.ok) {
    const data = await response.json();
